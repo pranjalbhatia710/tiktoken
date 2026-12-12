@@ -409,8 +409,10 @@ class Encoding:
     def __getstate__(self) -> object:
         import tiktoken.registry
 
-        # As an optimisation, pickle registered encodings by reference
-        if self is tiktoken.registry.ENCODINGS.get(self.name):
+        # __setstate__ shares the registered encoding's dict with restored instances.
+        # Keep pickling those by reference, but not custom encodings with the same name.
+        registered = tiktoken.registry.ENCODINGS.get(self.name)
+        if registered is not None and self.__dict__ is registered.__dict__:
             return self.name
         return {
             "name": self.name,

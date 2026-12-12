@@ -1,9 +1,9 @@
+import pickle
+
 import tiktoken
 
 
 def test_pickle():
-    import pickle
-
     enc_old = tiktoken.get_encoding("r50k_base")
     enc_new = pickle.loads(pickle.dumps(enc_old))
     assert enc_old.encode("hello world") == enc_new.encode("hello world")
@@ -21,3 +21,23 @@ def test_pickle():
         == enc_new.encode("<|pickle|>", allowed_special="all")
         == [100_000]
     )
+
+
+def test_repickle_registered_encoding():
+    enc = tiktoken.get_encoding("r50k_base")
+    assert enc.__getstate__() == enc.name
+    by_reference = pickle.dumps(enc)
+    restored = pickle.loads(by_reference)
+    assert pickle.dumps(restored) == by_reference
+
+
+def test_pickle_custom_encoding_with_registered_name():
+    registered = tiktoken.get_encoding("r50k_base")
+    custom = tiktoken.Encoding(
+        name=registered.name,
+        pat_str=registered._pat_str,
+        mergeable_ranks=registered._mergeable_ranks,
+        special_tokens={"<|custom|>": 100_000},
+    )
+    restored = pickle.loads(pickle.dumps(custom))
+    assert restored.encode("<|custom|>", allowed_special="all") == [100_000]
